@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>River Crossing Challenge - 1000 Levels</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 45%, #86efac 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 14px;
+    color: #0f172a;
+  }
+  .app {
+    width: 100%;
+    max-width: 900px;
+    background: #ffffff;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    border: 4px solid #0284c7;
+  }
+  .topbar {
+    background: linear-gradient(90deg, #0284c7, #0ea5e9, #10b981);
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .title { font-size: 1.25rem; font-weight: 800; }
+  .controls-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill, .small-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .pill { background: rgba(255,255,255,0.22); color: #fff; }
+  .small-btn { background: #fef08a; color: #1e293b; }
+  .action-wrap {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 14px;
+    background: #f0f9ff;
+    border-bottom: 2px solid #bae6fd;
+  }
+  .go-btn {
+    border: none;
+    border-radius: 14px;
+    padding: 12px 34px;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #fff;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: transform 0.15s ease;
+  }
+  .go-btn:active { transform: scale(0.96); }
+  .go-btn.go { background: linear-gradient(135deg, #16a34a, #22c55e); box-shadow: 0 5px 0 #15803d; }
+  .go-btn.come { background: linear-gradient(135deg, #ea580c, #f59e0b); box-shadow: 0 5px 0 #b45309; }
+  .scene {
+    position: relative;
+    height: 330px;
+    display: grid;
+    grid-template-columns: 24% 52% 24%;
+    overflow: hidden;
+  }
+  .sun {
+    position: absolute;
+    top: 14px;
+    left: 48%;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fef08a, #facc15);
+    box-shadow: 0 0 28px #fde047;
+    z-index: 1;
+  }
+  .bank {
+    background: linear-gradient(180deg, #4ade80, #16a34a);
+    padding: 16px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: center;
+    gap: 10px;
+    z-index: 2;
+  }
+  .bank.right { border-left: 4px dashed rgba(255,255,255,0.5); }
+  .bank.left { border-right: 4px dashed rgba(255,255,255,0.5); }
+  .river {
+    position: relative;
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 35%, #0369a1 100%);
+    overflow: hidden;
+  }
+  .wave {
+    position: absolute;
+    width: 140%;
+    height: 18px;
+    left: -20%;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.22);
+    animation: drift 4s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { transform: translateX(-18px); }
+    to { transform: translateX(18px); }
+  }
+  .boat {
+    position: absolute;
+    top: 56%;
+    left: 12px;
+    width: 146px;
+    height: 68px;
+    background: linear-gradient(180deg, #b45309, #78350f);
+    border-bottom: 10px solid #451a03;
+    border-radius: 8px 8px 42px 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: left 0.75s cubic-bezier(0.34, 1.25, 0.64, 1);
+    z-index: 5;
+    box-shadow: 0 12px 20px rgba(0,0,0,0.35);
+  }
+  .boat.right { left: calc(100% - 158px); }
+  .card {
+    width: 66px;
+    height: 68px;
+    border-radius: 16px;
+    background: #fff;
+    border: 3px solid #0284c7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.18);
+    transition: transform 0.14s ease;
+  }
+  .card:hover { transform: translateY(-4px); }
+  .boat .card { width: 54px; height: 52px; border-color: #fde047; }
+  .emoji { font-size: 1.85rem; line-height: 1; }
+  .boat .emoji { font-size: 1.45rem; }
+  .label { font-size: 0.7rem; font-weight: 800; color: #334155; margin-top: 2px; }
+  .boat .label { display: none; }
+  .status {
+    padding: 14px 20px;
+    text-align: center;
+    font-weight: 700;
+    background: #ecfeff;
+    color: #0f172a;
+    border-top: 2px solid #bae6fd;
+  }
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.72);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal.open { display: flex; }
+  .box {
+    width: 100%;
+    max-width: 540px;
+    background: #fff;
+    border-radius: 22px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  }
+  .box h2 { font-size: 1.7rem; margin-bottom: 8px; }
+  .win { color: #16a34a; }
+  .lose { color: #dc2626; }
+  .box p { color: #475569; margin-bottom: 18px; font-weight: 600; }
+  .primary-btn {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 24px;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #fff;
+    background: #0284c7;
+    cursor: pointer;
+    margin: 4px;
+  }
+  .levels-grid {
+    max-height: 320px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .lvl-btn {
+    padding: 10px 6px;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .lvl-btn.unlocked { background: #dcfce7; border-color: #22c55e; color: #14532d; }
+  .lvl-btn.locked { background: #e2e8f0; color: #64748b; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="title">River Crossing Challenge</div>
+    <div class="controls-row">
+      <span class="pill" id="levelBadge">Level 1 / 1000</span>
+      <button class="small-btn" onclick="openLevels()">Levels 🔒</button>
+      <button class="small-btn" onclick="loadLevel(currentLevel)">Restart</button>
+    </div>
+  </div>
+
+  <div class="action-wrap">
+    <button class="go-btn go" id="goBtn" onclick="sail()">GO ➔</button>
+  </div>
+
+  <div class="scene">
+    <div class="sun"></div>
+    <div class="bank left" id="leftBank"></div>
+    <div class="river" id="river">
+      <div class="boat" id="boat"></div>
+    </div>
+    <div class="bank right" id="rightBank"></div>
+  </div>
+
+  <div class="status" id="statusText">Load the boat and cross to the right bank.</div>
+</div>
+
+<div class="modal" id="resultModal">
+  <div class="box">
+    <h2 id="resultTitle">Game Over</h2>
+    <p id="resultMsg">Something went wrong.</p>
+    <button class="primary-btn" id="resultBtn" onclick="onResultClick()">Play Again</button>
+  </div>
+</div>
+
+<div class="modal" id="levelsModal">
+  <div class="box">
+    <h2>Select Level (1–1000)</h2>
+    <p>Clear a level to unlock the next one.</p>
+    <div class="levels-grid" id="levelsGrid"></div>
+    <button class="primary-btn" onclick="closeLevels()">Close</button>
+  </div>
+</div>
+
+<script>
+const MAX_LEVELS = 1000;
+const STORAGE_KEY = "river_crossing_unlocked_max_v1";
+let unlockedMax = Number(localStorage.getItem(STORAGE_KEY) || 1);
+if (!Number.isFinite(unlockedMax) || unlockedMax < 1) unlockedMax = 1;
+
+let currentLevel = unlockedMax;
+let boatSide = "left";
+let boatCapacity = 1;
+let sailing = false;
+let lastOutcomeWin = false;
+let entities = [];
+
+(function initWaves() {
+  const river = document.getElementById("river");
+  for (let i = 0; i < 6; i++) {
+    const w = document.createElement("div");
+    w.className = "wave";
+    w.style.top = (25 + i * 50) + "px";
+    w.style.animationDelay = (i * 0.45) + "s";
+    river.appendChild(w);
+  }
+})();
+
+function saveUnlocked(lvl) {
+  unlockedMax = Math.min(MAX_LEVELS, Math.max(unlockedMax, lvl));
+  localStorage.setItem(STORAGE_KEY, String(unlockedMax));
+}
+
+function loadLevel(lvl) {
+  currentLevel = Math.min(MAX_LEVELS, Math.max(1, lvl));
+  boatSide = "left";
+  sailing = false;
+  boatCapacity = (currentLevel % 4 === 0) ? 2 : 1;
+
+  const base = [
+    { type: "wolf", emoji: "🐺", name: "Wolf" },
+    { type: "sheep", emoji: "🐑", name: "Sheep" },
+    { type: "grass", emoji: "🌿", name: "Grass" }
+  ];
+  entities = base.map((b, idx) => ({ id: idx + 1, ...b, loc: "left" }));
+
+  const extraCount = (boatCapacity === 2) ? (currentLevel > 40 ? 2 : 1) : 0;
+  for (let i = 0; i < extraCount; i++) {
+    const pick = base[(currentLevel + i) % base.length];
+    entities.push({ id: 10 + i, ...pick, loc: "left" });
+  }
+
+  document.getElementById("levelBadge").textContent = `Level ${currentLevel} / ${MAX_LEVELS}`;
+  document.getElementById("statusText").textContent = `Boat capacity: ${boatCapacity}. Click items to board.`;
+  render();
+}
+
+function render() {
+  const leftBank = document.getElementById("leftBank");
+  const rightBank = document.getElementById("rightBank");
+  const boat = document.getElementById("boat");
+  const goBtn = document.getElementById("goBtn");
+
+  leftBank.innerHTML = "";
+  rightBank.innerHTML = "";
+  boat.innerHTML = "";
+
+  if (boatSide === "left") {
+    boat.classList.remove("right");
+    goBtn.textContent = "GO ➔";
+    goBtn.className = "go-btn go";
+  } else {
+    boat.classList.add("right");
+    goBtn.textContent = "⬅ COME IN";
+    goBtn.className = "go-btn come";
+  }
+
+  entities.forEach(item => {
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = `<span class="emoji">${item.emoji}</span><span class="label">${item.name}</span>`;
+    el.onclick = () => toggleBoard(item.id);
+    if (item.loc === "left") leftBank.appendChild(el);
+    else if (item.loc === "right") rightBank.appendChild(el);
+    else boat.appendChild(el);
+  });
+}
+
+function toggleBoard(id) {
+  if (sailing) return;
+  const item = entities.find(e => e.id === id);
+  if (!item) return;
+  const onBoat = entities.filter(e => e.loc === "boat");
+
+  if (item.loc === "boat") {
+    item.loc = boatSide;
+  } else if (item.loc === boatSide) {
+    if (onBoat.length < boatCapacity) {
+      item.loc = "boat";
+    } else {
+      document.getElementById("statusText").textContent = `Boat is full (max ${boatCapacity}).`;
+    }
+  }
+  render();
+}
+
+function checkPredation(side) {
+  const group = entities.filter(e => e.loc === side);
+  const hasWolf = group.some(e => e.type === "wolf");
+  const hasSheep = group.some(e => e.type === "sheep");
+  const hasGrass = group.some(e => e.type === "grass");
+  if (hasWolf && hasSheep) return "The Wolf ate the Sheep!";
+  if (hasSheep && hasGrass) return "The Sheep ate the Grass!";
+  return null;
+}
+
+function sail() {
+  if (sailing) return;
+  sailing = true;
+  const departedSide = boatSide;
+  boatSide = (boatSide === "left") ? "right" : "left";
+  render();
+
+  setTimeout(() => {
+    const threat = checkPredation(departedSide);
+    if (threat) {
+      showResult(false, "Game Over", threat, "Play Again");
+      sailing = false;
+      return;
+    }
+
+    const allRight = entities.every(e => e.loc === "right" || (e.loc === "boat" && boatSide === "right"));
+    if (allRight) {
+      entities.forEach(e => { if (e.loc === "boat") e.loc = "right"; });
+      render();
+      if (currentLevel < MAX_LEVELS) {
+        saveUnlocked(currentLevel + 1);
+        showResult(true, "Level Cleared!", `Level ${currentLevel + 1} is now unlocked.`, "Next Level");
+      } else {
+        showResult(true, "Champion!", "All 1,000 levels cleared!", "Play Again");
+      }
+    }
+    sailing = false;
+  }, 760);
+}
+
+function showResult(win, title, msg, btnLabel) {
+  lastOutcomeWin = win;
+  const t = document.getElementById("resultTitle");
+  t.textContent = title;
+  t.className = win ? "win" : "lose";
+  document.getElementById("resultMsg").textContent = msg;
+  document.getElementById("resultBtn").textContent = btnLabel;
+  document.getElementById("resultModal").classList.add("open");
+}
+
+function onResultClick() {
+  document.getElementById("resultModal").classList.remove("open");
+  if (lastOutcomeWin && currentLevel < MAX_LEVELS) {
+    loadLevel(currentLevel + 1);
+  } else {
+    loadLevel(currentLevel);
+  }
+}
+
+function openLevels() {
+  const grid = document.getElementById("levelsGrid");
+  grid.innerHTML = "";
+  for (let i = 1; i <= MAX_LEVELS; i++) {
+    const btn = document.createElement("button");
+    const isUnlocked = i <= unlockedMax;
+    btn.className = "lvl-btn " + (isUnlocked ? "unlocked" : "locked");
+    btn.textContent = isUnlocked ? `${i}` : `${i} 🔒`;
+    btn.disabled = !isUnlocked;
+    btn.onclick = () => {
+      closeLevels();
+      loadLevel(i);
+    };
+    grid.appendChild(btn);
+  }
+  document.getElementById("levelsModal").classList.add("open");
+}
+
+function closeLevels() {
+  document.getElementById("levelsModal").classList.remove("open");
+}
+
+loadLevel(currentLevel);
+</script>
+</body>
+</html>
